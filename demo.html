@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Liquos — demo</title>
+
+  <!-- 1. the only stylesheet you need (no fonts, no CDN) -->
+  <link rel="stylesheet" href="liquos.css" />
+
+  <style>
+    /* 2. page layout only. Everything else is liquos.css. */
+    body { background: #14235c; }
+    .demo-note {
+      font-size: 11px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.66);
+      text-align: center;
+      padding: 2px 6px 0;
+    }
+    .demo-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, 0.84);
+      overflow-wrap: anywhere;
+    }
+    .demo-anim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .demo-anim-grid .glass-chip {
+      width: 100%;
+      font-size: 10.5px;
+    }
+    /* a plain, unstyled box that we turn into glass at runtime */
+    #runtime-target {
+      padding: 16px 14px;
+      border-radius: 20px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.95);
+      transition: background-color 0.3s ease;
+    }
+  </style>
+
+  <!-- 3. the engine -->
+  <script src="liquos.js" defer></script>
+</head>
+<body>
+
+<!-- ===== required skeleton ===== -->
+<canvas id="gl-canvas"></canvas>
+<canvas id="floating-bars-canvas"></canvas>
+<canvas id="submenu-canvas"></canvas>
+<canvas id="gl-lens-canvas"></canvas>
+
+<header class="top-nav-wrap">
+  <nav class="top-nav" data-glass="bar" data-layer="3" data-radius="999" data-blur="0.28" data-tint="0.0,0.0,0.0,0.0">
+    <div class="brand-group frosted-ink">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+      <span class="brand-name truncate">Liquos</span>
+    </div>
+    <div class="nav-actions">
+      <button type="button" class="nav-cta" data-glass="nav-cta" data-layer="4" data-stretch="true"
+              data-merge-group="nav" data-radius="999" data-blur="0.14" data-tint="0.04,0.52,1.0,0.36"
+              data-action="Liquos 1.1 — try the menu too.">
+        <span class="truncate">Try me</span>
+      </button>
+      <div class="submenu-slot" id="submenu-slot" aria-hidden="true"></div>
+    </div>
+  </nav>
+</header>
+
+<div id="submenu-backdrop" aria-hidden="true"></div>
+
+<div id="submenu-morph" data-glass="submenu" data-layer="4" data-stretch="true" data-merge-group="nav"
+     data-radius="999" data-blur="0.34" data-tint="0.0,0.0,0.0,0.0" role="button"
+     aria-haspopup="menu" aria-expanded="false" aria-label="Open menu">
+  <div class="submenu-trigger-icon" id="submenu-trigger-icon">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2.1"></circle><circle cx="12" cy="12" r="2.1"></circle><circle cx="19" cy="12" r="2.1"></circle>
+    </svg>
+  </div>
+  <div class="submenu-content" id="submenu-content" role="menu">
+    <div class="submenu-2d-highlight" id="submenu-2d-highlight"></div>
+
+    <button type="button" class="submenu-item" data-menu-action="wallpaper" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="truncate">Next Wallpaper</span>
+      </span>
+      <span class="submenu-badge" id="menu-wp-badge">Sky</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="ui-stack" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="6" rx="3"></rect><rect x="3" y="14" width="18" height="6" rx="3"></rect>
+        </svg>
+        <span class="truncate">Open Dialog</span>
+      </span>
+      <span class="submenu-badge">Glass</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="reset" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        <span class="truncate">Reset Optics</span>
+      </span>
+      <span class="submenu-badge">1:1</span>
+    </button>
+  </div>
+</div>
+
+<main id="scroll-root">
+  <div class="page-shell">
+
+    <section class="hero">
+      <div class="hero-badge frosted-ink" data-glass="pill" data-layer="1" data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0">
+        <span class="badge-dot"></span>
+        <span class="truncate">Liquos 1.1 · liquid glass for the web</span>
+      </div>
+      <h1 class="hero-title frosted-ink">Glass, but alive.</h1>
+      <p class="hero-subtitle frosted-sub">
+        Real refraction, metaball merging, lifted lenses and a physics scroll — all from data attributes.
+      </p>
+      <div class="cta-row">
+        <button type="button" class="btn-glass" data-glass="button" data-layer="2" data-stretch="true" data-merge-group="cta"
+                data-radius="999" data-blur="0.18" data-tint="0.04,0.52,1.0,0.36" data-dialog="demo" style="color: rgba(255,255,255,0.96);">
+          <span class="truncate">Open dialog</span>
+        </button>
+        <button type="button" class="btn-glass frosted-ink" data-glass="button" data-layer="2" data-stretch="true" data-merge-group="cta"
+                data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0" data-action="Pull me into the other button — they fuse.">
+          <span class="truncate">Stretch me</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- controls -->
+    <section class="glass-card" data-glass="card" data-layer="1" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Controls</h2>
+        <span class="card-hint frosted-sub">Hold &amp; slide</span>
+      </div>
+
+      <div class="control-group">
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Refraction</span>
+            <span class="control-value frosted-sub" id="val-refract">62%</span>
+          </div>
+          <div class="ios-slider-row">
+            <div class="ios-slider" data-slider="refract" data-value="0.62" role="slider" aria-label="Refraction" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62">
+              <div class="ios-slider-track"><div class="ios-slider-fill" style="width:62%"></div></div>
+              <div class="ios-slider-thumb" style="left:62%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Prismatic Rim</span>
+            <span class="card-desc frosted-sub truncate">Edge RGB chromatic dispersion</span>
+          </div>
+          <div class="ios-toggle" data-toggle="prism" data-on="true" role="switch" aria-checked="true" aria-label="Prismatic Rim">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Gyro Specular</span>
+            <span class="card-desc frosted-sub truncate">Tilts catchlights with device motion</span>
+          </div>
+          <div class="ios-toggle" data-toggle="gyro" data-on="false" role="switch" aria-checked="false" aria-label="Gyro Specular">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Physics Scroll</span>
+            <span class="card-desc frosted-sub truncate">Damped momentum with rubber-band edges</span>
+          </div>
+          <div class="ios-toggle" data-toggle="damping" data-on="false" role="switch" aria-checked="false" aria-label="Physics Scroll">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- checkbox component -->
+        <div class="toggle-row">
+          <div class="lq-check-row" id="demo-check">
+            <div class="lq-check" data-checked="true" role="checkbox" aria-checked="true" aria-label="Reduce transparency"></div>
+            <div class="toggle-text">
+              <span class="control-label frosted-ink truncate">Reduced Transparency</span>
+              <span class="card-desc frosted-sub truncate">Frost every surface further</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- runtime glass -->
+    <section class="glass-card" data-glass="card" data-layer="1" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Runtime glass</h2>
+        <span class="card-hint frosted-sub">any element</span>
+      </div>
+      <div id="runtime-target">A plain &lt;div&gt; — no glass yet</div>
+      <div class="chip-row" style="margin-top:10px">
+        <button type="button" class="glass-chip frosted-ink" id="btn-glass-on" data-glass="pill" data-layer="2" data-stretch="true" data-radius="999" data-blur="0.2" data-tint="0.0,0.0,0.0,0.0">
+          <span class="truncate">Make it glass</span>
+        </button>
+        <button type="button" class="glass-chip frosted-ink" id="btn-glass-off" data-glass="pill" data-layer="2" data-stretch="true" data-radius="999" data-blur="0.2" data-tint="0.0,0.0,0.0,0.0">
+          <span class="truncate">Remove glass</span>
+        </button>
+      </div>
+      <p class="demo-code" style="margin-top:10px">Liquos.glass(el, { radius: 20, blur: .3, stretch: true })</p>
+    </section>
+
+    <!-- animations -->
+    <section class="glass-card" data-glass="card" data-layer="1" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Animations</h2>
+        <span class="card-hint frosted-sub">tap to play</span>
+      </div>
+      <div class="demo-anim-grid" id="anim-grid"></div>
+      <p class="demo-note">25 spring-timed presets · Liquos.play(el, 'pop')</p>
+    </section>
+
+    <!-- chips -->
+    <section class="glass-card" data-glass="card" data-layer="1" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Merge chips</h2>
+        <span class="card-hint frosted-sub">Pull together</span>
+      </div>
+      <div class="chip-row">
+        <button type="button" class="glass-chip" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips"
+                data-radius="999" data-blur="0.20" data-tint="0.92,0.22,0.56,0.28" data-action="Prism chip" style="color: rgba(255,255,255,0.96);">
+          <span class="truncate">Dispersion</span>
+        </button>
+        <button type="button" class="glass-chip frosted-ink" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips"
+                data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0" data-action="Frost chip">
+          <span class="truncate">Fading Frost</span>
+        </button>
+        <button type="button" class="glass-chip frosted-ink" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips"
+                data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0" data-action="Zero bevel chip">
+          <span class="truncate">Zero Bevel</span>
+        </button>
+      </div>
+      <p class="demo-note">Drag a chip until it touches its neighbour — a metaball bridge fuses them.</p>
+    </section>
+
+    <!-- api -->
+    <section class="glass-card" data-glass="card" data-layer="1" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">From the API</h2>
+        <span class="card-hint frosted-sub">console</span>
+      </div>
+      <p class="demo-code">
+        Liquos.setSlider('blur', 0.9)<br>
+        Liquos.setGlassTuning({ refract: 1.2 })<br>
+        Liquos.magnet(el, 'chips')<br>
+        Liquos.gyro.enable()<br>
+        Liquos.dialog({ title: 'Hi', acceptText: 'Nice' })
+      </p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="bottom-dock-wrap">
+  <nav class="bottom-dock" id="bottom-dock" data-glass="bar" data-layer="3" data-radius="999" data-blur="0.14" data-tint="0.0,0.0,0.0,0.0" aria-label="Bottom navigation">
+    <div class="dock-flat-pill" id="dock-flat-pill"></div>
+    <div class="dock-item active" data-tab-idx="0" data-tab-name="Home">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5.5 9.5V21h13V9.5"></path></svg>
+      <span class="truncate">Home</span>
+    </div>
+    <div class="dock-item" data-tab-idx="1" data-tab-name="Controls">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+      <span class="truncate">Controls</span>
+    </div>
+    <div class="dock-item" data-tab-idx="2" data-tab-name="Optics">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
+      <span class="truncate">Optics</span>
+    </div>
+    <div class="dock-item" data-tab-idx="3" data-tab-name="Studio">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+      <span class="truncate">Studio</span>
+    </div>
+  </nav>
+</footer>
+
+<div id="toast-pill" role="status" aria-live="polite"><span id="toast-text" class="truncate"></span></div>
+<div id="fallback-notice">WebGL is required for the Liquos optical engine.</div>
+
+<!-- ===== liquid glass dialog: the sheet and both buttons are WebGL glass ===== -->
+<div class="lq-dialog-backdrop" id="liquos-dialog-backdrop" data-liquos-dialog-backdrop aria-hidden="true"></div>
+<div class="lq-dialog" id="liquos-dialog" data-liquos-dialog data-glass="card" data-layer="5"
+     data-radius="28" data-blur="0.74" data-tint="0.0,0.0,0.0,0.0" role="dialog" aria-modal="true"
+     aria-labelledby="liquos-dialog-title" aria-describedby="liquos-dialog-body" aria-hidden="true">
+  <button type="button" class="lq-dialog-x" data-liquos-dialog-close data-glass="pill" data-layer="5"
+          data-radius="999" data-blur="0.62" data-tint="0.0,0.0,0.0,0.0" data-stretch="true" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </button>
+  <div class="lq-dialog-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+    </svg>
+  </div>
+  <h2 class="lq-dialog-title" id="liquos-dialog-title">Enable Liquid Glass?</h2>
+  <p class="lq-dialog-body" id="liquos-dialog-body">Same optical glass as the page — over a full-screen blur.</p>
+  <div class="lq-dialog-actions">
+    <button type="button" class="lq-btn lq-btn-glass" data-liquos-dialog-close data-glass="button" data-layer="5"
+            data-radius="999" data-blur="0.62" data-tint="0.0,0.0,0.0,0.0" data-stretch="true" data-merge-group="dlg">Cancel</button>
+    <button type="button" class="lq-btn lq-btn-accept" data-liquos-dialog-accept data-glass="button" data-layer="5"
+            data-radius="999" data-blur="0.10" data-tint="0.04,0.52,1.0,0.92" data-stretch="true" data-merge-group="dlg">Accept</button>
+  </div>
+  <div class="lq-dialog-build">Liquos 1.1 · build 12 · 19 Dec 2026</div>
+</div>
+
+<script>
+  // page glue only — everything below uses the public API
+  function bootDemo() {
+    if (!window.Liquos) return;
+
+    // checkbox component
+    Liquos.checkbox(document.querySelector('.lq-check'));
+    Liquos.on('change', function (e) {
+      if (e.type === 'checkbox') Liquos.setSlider('blur', e.value ? 0.86 : 0.5);
+    });
+
+    // runtime glass
+    var target = document.getElementById('runtime-target');
+    document.getElementById('btn-glass-on').addEventListener('click', function () {
+      Liquos.glass(target, { kind: 'card', layer: 1, radius: 20, blur: 0.3, tint: [1, 1, 1, 0.16] });
+      target.textContent = 'Now it is optical glass — live, no reload.';
+      Liquos.play(target, 'pop');
+      Liquos.toast('Liquos.glass() applied');
+    });
+    document.getElementById('btn-glass-off').addEventListener('click', function () {
+      Liquos.unglass(target);
+      target.textContent = 'A plain <div> — no glass yet';
+      Liquos.toast('Liquos.unglass()');
+    });
+
+    // animation playground
+    var names = ['pop', 'bounce', 'bounce-in', 'spring-in', 'elastic', 'squash',
+                 'wobble', 'jiggle', 'shake', 'sway', 'tilt', 'float',
+                 'slide-up', 'drop-in', 'flip-in', 'rotate-in', 'blur-in', 'fade',
+                 'pulse', 'breathe', 'glow', 'blink', 'shimmer', 'press'];
+    var grid = document.getElementById('anim-grid');
+    names.forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'glass-chip frosted-ink';
+      b.innerHTML = '<span class="truncate">' + n + '</span>';
+      b.addEventListener('click', function () { Liquos.play(b, n); });
+      grid.appendChild(b);
+      Liquos.glass(b, { kind: 'pill', layer: 2, radius: 999, blur: 0.2, stretch: true });
+    });
+  }
+
+  // wait for the engine, whichever order the scripts land in
+  if (window.Liquos && Liquos.isReady()) bootDemo();
+  else document.addEventListener('liquos:ready', bootDemo, { once: true });
+</script>
+</body>
+</html>

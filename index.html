@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Liquos — liquid glass for the web</title>
+  <meta name="description" content="Liquos — liquid glass for the web. A dependency-free WebGL optical glass UI kit in plain CSS and one JS file." />
+  <link rel="stylesheet" href="liquos.css" />
+  <script src="liquos.js" defer></script>
+</head>
+<body>
+<!-- Base WebGL Canvas (Backdrop + Fixed Glass Panels + Merging Buttons/Chips) -->
+<canvas id="gl-canvas"></canvas>
+
+<!-- Floating Bars Glass Layer (above scrolling text, below bar text/icons) -->
+<canvas id="floating-bars-canvas"></canvas>
+
+<!-- Submenu Top-Most Glass Layer (strictly above Top Bar & all page content) -->
+<canvas id="submenu-canvas"></canvas>
+
+<!-- Overlay WebGL Canvas (Lifted Refracting Lenses for Sliders, Toggles & Tab Bar) -->
+<canvas id="gl-lens-canvas"></canvas>
+
+<!-- Floating Top Glass Navigation Bar (Layer 3: Floats strictly above scrolling page) -->
+<header class="top-nav-wrap">
+  <nav class="top-nav" data-glass="bar" data-layer="3" data-stretch="false" data-radius="999" data-blur="0.28" data-tint="0.0,0.0,0.0,0.0">
+    <div class="brand-group frosted-ink">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+      <span class="brand-name truncate">Aether OS</span>
+    </div>
+    <div class="nav-actions">
+      <button type="button" class="nav-cta" data-glass="nav-cta" data-layer="4" data-stretch="true" data-merge-group="nav" data-radius="999" data-blur="0.14" data-tint="0.04,0.52,1.0,0.36" data-action="Aether iOS 27 Beta Ready">
+        <span class="truncate">Get Beta</span>
+      </button>
+      <div class="submenu-slot" id="submenu-slot" aria-hidden="true"></div>
+    </div>
+  </nav>
+</header>
+
+<!-- Outside-tap catcher for closing the bounce-morphing submenu -->
+<div id="submenu-backdrop" aria-hidden="true"></div>
+
+<!-- Bounce-Morphing Liquid Glass Sub Menu (Stretchable when closed, opens on release, Layer 4 WebGL Glass + 2D Blurred Highlighter) -->
+<div id="submenu-morph" data-glass="submenu" data-layer="4" data-stretch="true" data-merge-group="nav" data-radius="999" data-blur="0.34" data-tint="0.0,0.0,0.0,0.0" role="button" aria-haspopup="menu" aria-expanded="false" aria-label="Open Quick Menu">
+  <div class="submenu-trigger-icon" id="submenu-trigger-icon">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2.1"></circle>
+      <circle cx="12" cy="12" r="2.1"></circle>
+      <circle cx="19" cy="12" r="2.1"></circle>
+    </svg>
+  </div>
+  <div class="submenu-content" id="submenu-content" role="menu">
+    <div class="submenu-2d-highlight" id="submenu-2d-highlight"></div>
+
+    <button type="button" class="submenu-item" data-menu-action="wallpaper" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span class="truncate">Next Wallpaper</span>
+      </span>
+      <span class="submenu-badge" id="menu-wp-badge">Sky</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="preset-crystal" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 22 9 12 22 2 9 12 2"></polygon>
+        </svg>
+        <span class="truncate">Crystal Preset</span>
+      </span>
+      <span class="submenu-badge">Clear</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="preset-frost" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"></path>
+        </svg>
+        <span class="truncate">Deep Frost</span>
+      </span>
+      <span class="submenu-badge">Silky</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="preset-iridescent" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 3a9 9 0 0 0 0 18"></path>
+        </svg>
+        <span class="truncate">Prism Lab</span>
+      </span>
+      <span class="submenu-badge">Pro</span>
+    </button>
+
+    <button type="button" class="submenu-item" data-menu-action="ui-stack" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="6" rx="3"></rect>
+          <rect x="3" y="14" width="18" height="6" rx="3"></rect>
+        </svg>
+        <span class="truncate">UI Stack</span>
+      </span>
+      <span class="submenu-badge">2D</span>
+    </button>
+
+    <div class="submenu-divider"></div>
+
+    <button type="button" class="submenu-item" data-menu-action="reset" role="menuitem">
+      <span class="submenu-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        <span class="truncate">Reset Optics</span>
+      </span>
+      <span class="submenu-badge">1:1</span>
+    </button>
+  </div>
+</div>
+
+<!-- Scrollable Mobile Landing Page -->
+<main id="scroll-root">
+  <div class="page-shell">
+
+    <!-- Hero Section -->
+    <section class="hero" id="sec-home">
+      <div class="hero-badge frosted-ink" data-glass="pill" data-layer="1" data-stretch="false" data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0">
+        <span class="badge-dot"></span>
+        <span class="truncate">iOS 27 Liquid Glass · Optical Engine</span>
+      </div>
+
+      <h1 class="hero-title frosted-ink" data-adaptive-text="hero">Pure Liquid Glass.</h1>
+
+      <p class="hero-subtitle frosted-sub clamp-3" data-adaptive-text="hero">
+        Pull any button toward its neighbor to watch them merge, or hold sliders, toggles, and the bottom tab bar for real lens refraction.
+      </p>
+
+      <!-- Stretchable + Proximity Metaball-Merging CTA Buttons (Layer 2) -->
+      <div class="cta-row">
+        <button type="button" class="btn-glass" data-glass="button" data-layer="2" data-stretch="true" data-merge-group="cta" data-dialog="ui" data-radius="999" data-blur="0.18" data-tint="0.04,0.52,1.0,0.36" data-action="Pull toward Wallpaper to merge!" style="color: rgba(255,255,255,0.96);">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span class="truncate">Explore</span>
+        </button>
+
+        <button type="button" class="btn-glass frosted-ink" id="btn-wallpaper" data-glass="button" data-layer="2" data-stretch="true" data-merge-group="cta" data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span class="truncate" id="btn-wallpaper-label">Wallpaper</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive iOS 27 Sliders & Toggles Card (Layer 1: Scrollable Panel) -->
+    <section class="glass-card" id="sec-controls" data-glass="card" data-layer="1" data-stretch="false" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Live Glass Controls</h2>
+        <span class="card-hint frosted-sub">Hold &amp; Slide</span>
+      </div>
+
+      <div class="control-group">
+        <!-- Slider 1: Refraction Intensity -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Meniscus Refraction</span>
+            <span class="control-value frosted-sub" id="val-refract">62%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+            </svg>
+            <div class="ios-slider" data-slider="refract" data-value="0.62" role="slider" aria-label="Meniscus Refraction" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 62%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 62%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 2: Optical Blur -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Optical Blur</span>
+            <span class="control-value frosted-sub" id="val-blur">50%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7"></circle>
+            </svg>
+            <div class="ios-slider" data-slider="blur" data-value="0.50" role="slider" aria-label="Optical Blur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 50%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 50%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="2.5 2.5"></circle>
+              <circle cx="12" cy="12" r="4"></circle>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 3: Glass Depth -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Glass Depth</span>
+            <span class="control-value frosted-sub" id="val-depth">55%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 4 3 9 12 14 21 9 12 4"></polygon>
+            </svg>
+            <div class="ios-slider" data-slider="depth" data-value="0.55" role="slider" aria-label="Glass Depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 55%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 55%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 12 12 17 22 12"></polyline>
+              <polyline points="2 17 12 22 22 17"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 4: Specular Width -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Specular Width</span>
+            <span class="control-value frosted-sub" id="val-specwidth">42%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="19" x2="19" y2="5"></line>
+            </svg>
+            <div class="ios-slider" data-slider="specwidth" data-value="0.42" role="slider" aria-label="Specular Width" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 42%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 42%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 18C7 9 15 6 20 6"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 5: Chromatic Aberration -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Chromatic Aberration</span>
+            <span class="control-value frosted-sub" id="val-aberration">48%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 3 3 20 21 20 12 3"></polygon>
+            </svg>
+            <div class="ios-slider" data-slider="aberration" data-value="0.48" role="slider" aria-label="Chromatic Aberration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 48%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 48%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="12" r="5"></circle>
+              <circle cx="15" cy="12" r="5"></circle>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 6: Optical Vibrancy -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Chromatic Vibrancy</span>
+            <span class="control-value frosted-sub" id="val-vibrancy">74%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            <div class="ios-slider" data-slider="vibrancy" data-value="0.74" role="slider" aria-label="Chromatic Vibrancy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="74">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 74%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 74%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slider 7: Global Glass Tint Strength -->
+        <div class="slider-block">
+          <div class="control-meta">
+            <span class="control-label frosted-ink truncate">Glass Tint</span>
+            <span class="control-value frosted-sub" id="val-tint">0%</span>
+          </div>
+          <div class="ios-slider-row">
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8"></circle>
+            </svg>
+            <div class="ios-slider" data-slider="tint" data-value="0.0" role="slider" aria-label="Glass Tint" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="ios-slider-track">
+                <div class="ios-slider-fill" style="width: 0%;"></div>
+              </div>
+              <div class="ios-slider-thumb" style="left: 0%;"></div>
+            </div>
+            <svg class="slider-side-icon frosted-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Tint Color Swatches -->
+        <div class="swatch-row" id="tint-swatch-row">
+          <button type="button" class="tint-swatch active" data-swatch="clear" data-rgb="1.0,1.0,1.0"><span class="swatch-dot" style="background: rgba(255,255,255,0.85);"></span>Clear</button>
+          <button type="button" class="tint-swatch" data-swatch="sapphire" data-rgb="0.06,0.52,1.0"><span class="swatch-dot" style="background: #0a84ff;"></span>Sapphire</button>
+          <button type="button" class="tint-swatch" data-swatch="rose" data-rgb="0.96,0.22,0.56"><span class="swatch-dot" style="background: #f5388f;"></span>Rose</button>
+          <button type="button" class="tint-swatch" data-swatch="emerald" data-rgb="0.12,0.82,0.48"><span class="swatch-dot" style="background: #1fd17a;"></span>Emerald</button>
+          <button type="button" class="tint-swatch" data-swatch="amber" data-rgb="1.0,0.62,0.14"><span class="swatch-dot" style="background: #ff9e24;"></span>Amber</button>
+          <button type="button" class="tint-swatch" data-swatch="obsidian" data-rgb="0.06,0.09,0.16"><span class="swatch-dot" style="background: #101729;"></span>Smoke</button>
+        </div>
+
+        <!-- Toggle 1: iOS 27 Beta 2 Liquid Glass Toggle -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Gyro Specular</span>
+            <span class="card-desc frosted-sub truncate">Tilts catchlights with device motion</span>
+          </div>
+          <div class="ios-toggle" data-toggle="gyro" data-on="false" role="switch" aria-label="Gyro Specular" aria-checked="false">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- Toggle 2: iOS 27 Beta 2 Liquid Glass Toggle -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Prismatic Rim</span>
+            <span class="card-desc frosted-sub truncate">Edge RGB chromatic dispersion</span>
+          </div>
+          <div class="ios-toggle" data-toggle="prism" data-on="true" role="switch" aria-label="Prismatic Rim" aria-checked="true">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- Toggle 3: Experimental Pro Shader — Thin-Film Iridescence -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Thin-Film Iridescence</span>
+            <span class="card-desc frosted-sub truncate">Spectral oil-film interference on rim</span>
+          </div>
+          <div class="ios-toggle" data-toggle="iridescence" data-on="false" role="switch" aria-label="Thin-Film Iridescence" aria-checked="false">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- Toggle 4: Experimental Pro Shader — Liquid Caustics -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Liquid Caustics</span>
+            <span class="card-desc frosted-sub truncate">Internal light focusing along edges</span>
+          </div>
+          <div class="ios-toggle" data-toggle="caustics" data-on="false" role="switch" aria-label="Liquid Caustics" aria-checked="false">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- Toggle 5: Experimental Pro Shader — Crystal Micro-Grain -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Etched Frost Grain</span>
+            <span class="card-desc frosted-sub truncate">Fine micro-etched optical crystal noise</span>
+          </div>
+          <div class="ios-toggle" data-toggle="grain" data-on="false" role="switch" aria-label="Etched Frost Grain" aria-checked="false">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+
+        <!-- Toggle 6: Physics scroll damping (momentum + rubber band) -->
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <span class="control-label frosted-ink truncate">Physics Scroll</span>
+            <span class="card-desc frosted-sub truncate">Damped momentum with rubber-band edges</span>
+          </div>
+          <div class="ios-toggle" data-toggle="damping" data-on="false" role="switch" aria-label="Physics Scroll" aria-checked="false">
+            <div class="ios-toggle-knob"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metaball-Merging Stretchable Chips Card (Layer 1 Card, Layer 2 Stretchable Chips) -->
+    <section class="glass-card" id="sec-optics" data-glass="card" data-layer="1" data-stretch="false" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Liquid Metaball Merge</h2>
+        <span class="card-hint frosted-sub">Pull Together</span>
+      </div>
+      <p class="card-desc frosted-sub clamp-3">
+        Pull any chip sideways until it nearly touches its neighbor—both fuse seamlessly through an analytical SDF liquid-glass bridge.
+      </p>
+      <div class="chip-row">
+        <button type="button" class="glass-chip" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips" data-radius="999" data-blur="0.20" data-tint="0.92,0.22,0.56,0.28" data-action="Prismatic Dispersion Chip" style="color: rgba(255,255,255,0.96);">
+          <span class="truncate">Dispersion</span>
+        </button>
+        <button type="button" class="glass-chip frosted-ink" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips" data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0" data-action="Auto-Fading Frost Chip">
+          <span class="truncate">Fading Frost</span>
+        </button>
+        <button type="button" class="glass-chip frosted-ink" data-glass="pill" data-layer="2" data-stretch="true" data-merge-group="chips" data-radius="999" data-blur="0.24" data-tint="0.0,0.0,0.0,0.0" data-action="Zero-Bevel Flat Specular Chip">
+          <span class="truncate">Zero Bevel</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Studio Info Card (Layer 1) -->
+    <section class="glass-card" id="sec-studio" data-glass="card" data-layer="1" data-stretch="false" data-radius="24" data-blur="0.26" data-tint="0.0,0.0,0.0,0.0">
+      <div class="card-header">
+        <h2 class="card-title frosted-ink truncate">Adaptive Frosted Ink</h2>
+        <span class="card-hint frosted-sub">Zero Shadow</span>
+      </div>
+      <p class="card-desc frosted-sub clamp-3">
+        Typography dynamically samples the floral backdrop luminance underneath each glass surface, staying legible without heavy dark drop shadows.
+      </p>
+    </section>
+
+  </div>
+</main>
+
+<!-- Floating Bottom iOS 27 Glass Tab Bar (Layer 3: Strictly above scrolling page, refracts real scene behind it!) -->
+<footer class="bottom-dock-wrap">
+  <nav class="bottom-dock" id="bottom-dock" data-glass="bar" data-layer="3" data-stretch="false" data-radius="999" data-blur="0.14" data-tint="0.0,0.0,0.0,0.0" aria-label="Bottom Navigation">
+    <!-- Flat non-refracting pill at rest -->
+    <div class="dock-flat-pill" id="dock-flat-pill"></div>
+
+    <div class="dock-item active" data-tab-idx="0" data-tab-name="Home">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"></path>
+        <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"></path>
+      </svg>
+      <span class="truncate">Home</span>
+    </div>
+
+    <div class="dock-item" data-tab-idx="1" data-tab-name="Controls">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="21" x2="4" y2="14"></line>
+        <line x1="4" y1="10" x2="4" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12" y2="3"></line>
+        <line x1="20" y1="21" x2="20" y2="16"></line>
+        <line x1="20" y1="12" x2="20" y2="3"></line>
+        <line x1="1" y1="14" x2="7" y2="14"></line>
+        <line x1="9" y1="8" x2="15" y2="8"></line>
+        <line x1="17" y1="16" x2="23" y2="16"></line>
+      </svg>
+      <span class="truncate">Controls</span>
+    </div>
+
+    <div class="dock-item" data-tab-idx="2" data-tab-name="Optics">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <line x1="12" y1="2" x2="12" y2="5"></line>
+        <line x1="12" y1="19" x2="12" y2="22"></line>
+        <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line>
+        <line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line>
+        <line x1="2" y1="12" x2="5" y2="12"></line>
+        <line x1="19" y1="12" x2="22" y2="12"></line>
+        <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line>
+        <line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line>
+      </svg>
+      <span class="truncate">Optics</span>
+    </div>
+
+    <div class="dock-item" data-tab-idx="3" data-tab-name="Studio">
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span class="truncate">Studio</span>
+    </div>
+  </nav>
+</footer>
+
+<!-- Minimal Non-Blocking Toast Pill -->
+<div id="toast-pill" role="status" aria-live="polite">
+  <span id="toast-text" class="truncate"></span>
+</div>
+
+<!-- ===== Liquid Glass Dialog (full-screen blur, then the glass sheet) ===== -->
+<div class="lq-dialog-backdrop" id="liquos-dialog-backdrop" data-liquos-dialog-backdrop aria-hidden="true"></div>
+<div class="lq-dialog" id="liquos-dialog" data-liquos-dialog data-glass="card" data-layer="5"
+     data-radius="28" data-blur="0.74" data-tint="0.0,0.0,0.0,0.0" role="dialog" aria-modal="true"
+     aria-labelledby="liquos-dialog-title" aria-describedby="liquos-dialog-body" aria-hidden="true">
+  <button type="button" class="lq-dialog-x" data-liquos-dialog-close data-glass="pill" data-layer="5"
+          data-radius="999" data-blur="0.62" data-tint="0.0,0.0,0.0,0.0" data-stretch="true" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </button>
+
+  <div class="lq-dialog-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+    </svg>
+  </div>
+
+  <h2 class="lq-dialog-title" id="liquos-dialog-title">Enable Liquid Glass?</h2>
+  <p class="lq-dialog-body" id="liquos-dialog-body">
+    Every surface on this page re-renders through the full optical stack — refraction, specular rim and live lifted lenses.
+  </p>
+
+  <div class="lq-dialog-actions">
+    <button type="button" class="lq-btn lq-btn-glass" data-liquos-dialog-close data-glass="button" data-layer="5"
+            data-radius="999" data-blur="0.62" data-tint="0.0,0.0,0.0,0.0" data-stretch="true" data-merge-group="dlg">Cancel</button>
+    <button type="button" class="lq-btn lq-btn-accept" data-liquos-dialog-accept data-glass="button" data-layer="5"
+            data-radius="999" data-blur="0.10" data-tint="0.04,0.52,1.0,0.92" data-stretch="true" data-merge-group="dlg">Accept</button>
+  </div>
+
+  <div class="lq-dialog-build">Liquos 1.1 · build 12 · 19 Dec 2026</div>
+</div>
+
+<!-- WebGL Fallback Notice -->
+<div id="fallback-notice">
+  WebGL is required to render the iOS 27 Liquid Glass optical engine.
+</div>
+</body>
+</html>
