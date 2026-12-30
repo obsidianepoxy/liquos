@@ -48,18 +48,27 @@ metaball-merging controls, a burst-morphing menu, physics scroll, a glass dialog
 `Liquos` initialises itself on `window.load`. Call `Liquos.init()` yourself if you prefer, and
 set `data-liquos-auto="false"` on `<html>` to stop the automatic run.
 
-### Fonts — none shipped, nothing fetched
+### Fonts
 
-No font files come with the kit and nothing is requested over the network. The stack is
+The stylesheet opens with one line:
+
+```css
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap");
+```
+
+and the stack is
 
 ```
-'SF Pro Display', -apple-system, BlinkMacSystemFont, 'SF Pro Text',
-'Segoe UI Variable Text', 'Segoe UI', Roboto, Inter, system-ui, sans-serif
+'SF Pro Display', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+'Segoe UI Variable Text', 'Segoe UI', Roboto, system-ui, sans-serif
 ```
 
-so on Apple hardware you get the real SF Pro from the system and everywhere else the closest
-native UI face. Want a different face? Set `font-family` on `html, body` — the rest of the
-stylesheet never names a font.
+On Apple hardware `SF Pro Display` is the system font, so nothing is fetched there. Everywhere
+else **Inter** loads from Google Fonts and carries the UI. That is the only network request the
+kit makes — no images, no scripts, no trackers.
+
+Want a different face? Change the `@import` and put your family at the front of that stack; the
+rest of the stylesheet never names a font.
 
 ### The four canvases (required, in this order)
 

@@ -4,7 +4,7 @@
 bent, the rim catches a specular highlight, the lenses lift and magnify what is under them, and
 two controls close enough to each other fuse like mercury.
 
-Vanilla CSS and one JavaScript file. No framework, no build step, no network requests.
+Vanilla CSS and one JavaScript file. No framework, no build step, no dependencies.
 
 **Live:** https://obsidianepoxy.github.io/liquos/ · [demo](https://obsidianepoxy.github.io/liquos/demo.html) · [calculator](https://obsidianepoxy.github.io/liquos/calculator.html)
 
@@ -91,8 +91,8 @@ The full list, with every option and default, is in [`docs.md`](docs.md).
 
 ## Notes
 
-- **No fonts ship with it** and nothing is fetched over the network. The stack starts at SF Pro
-  (present on Apple hardware) and falls through to the system UI face.
+- **Fonts:** the stylesheet imports **Inter** from Google Fonts; on Apple hardware the system's
+  SF Pro wins first. That single `@import` is the only network request the kit makes.
 - **Browser support:** anything with WebGL2 — Chrome, Edge, Firefox, Safari 15+.
 - **Performance:** it renders on demand and stops when the page is hidden.
 - **Accessibility:** the real inputs are in the DOM; the glass is a layer on top of them.
